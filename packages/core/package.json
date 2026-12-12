@@ -49,6 +49,10 @@
     "./local-connection": {
       "types": "./dist/localConnection/localPorts.d.ts",
       "default": "./dist/localConnection/localPorts.js"
+    },
+    "./approval": {
+      "types": "./dist/approval/index.d.ts",
+      "default": "./dist/approval/index.js"
     }
   },
   "bin": {

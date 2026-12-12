@@ -31,6 +31,7 @@ try {
     import { Composer, PartsProvider } from '@tensorpass/aiconnect-react/parts';
     await import('@tensorpass/aiconnect/guards');
     await import('@tensorpass/aiconnect/callback');
+    await import('@tensorpass/aiconnect/approval');
     const { LOCAL_CONNECT_SOURCES, LOCAL_PORTS } = await import('@tensorpass/aiconnect/local-connection');
     assert.deepEqual(LOCAL_CONNECT_SOURCES, LOCAL_PORTS.map((port) => 'ws://127.0.0.1:' + port));
     await import('@tensorpass/aiconnect-design/brand-mark');
