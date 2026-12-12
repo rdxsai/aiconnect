@@ -470,6 +470,35 @@ A web account, which a visitor without the wallet signs in to on the page, works
 
 The modules and `useAiChat` run guards on each conversation, and they need no setup. Each conversation draws a random salt that marks the start and the end of your instructions and of each tool result. Text planted in your data therefore reaches the model as data. A question that tries to replace your instructions stops before it reaches the model. The question guard reads English, French, Hebrew, Arabic and simplified Chinese, and `questionPatterns` in `guards` adds your own patterns for the other languages your visitors write in. An answer stops at its first unsafe piece, and your safe answer replaces it. Unsafe pieces include a repeat of your instructions, a link outside the hosts you allow and a name you keep internal. The [security model](https://tensorpass.app/docs/security) and the [guards page](https://tensorpass.app/docs/modules/guards) describe each check.
 
+## Content Security Policy
+
+A site that sends a Content-Security-Policy lets its pages reach, in `connect-src`, every address AI Connect calls from the browser:
+
+1. the site's MCP server, usually on its own origin (`'self'`);
+2. `https://openrouter.ai` and `https://plan.tensorpass.app`, when the site offers the web accounts (Sign in with OpenRouter and Sign in with TensorPass);
+3. the TensorPass app on an Android phone, which Use TensorPass reaches over a WebSocket on the phone's loopback, on one of the ports 47760 to 47769.
+
+Since 0.1.21, `@tensorpass/aiconnect/local-connection` exports those ports as `LOCAL_PORTS` and the matching sources as `LOCAL_CONNECT_SOURCES`. The module holds no browser code, so `next.config.ts`, a `.mjs` config or a server middleware imports it:
+
+```ts
+import { LOCAL_CONNECT_SOURCES } from '@tensorpass/aiconnect/local-connection';
+
+const connectSources = ["'self'", 'https://openrouter.ai', 'https://plan.tensorpass.app', ...LOCAL_CONNECT_SOURCES];
+const connectSrc = `connect-src ${connectSources.join(' ')}`;
+```
+
+A policy written in a server's config file, such as a Caddyfile or an nginx configuration, takes the line the command prints:
+
+```bash
+npx @tensorpass/aiconnect local-sources
+```
+
+```text
+ws://127.0.0.1:47760 ws://127.0.0.1:47761 ws://127.0.0.1:47762 ws://127.0.0.1:47763 ws://127.0.0.1:47764 ws://127.0.0.1:47765 ws://127.0.0.1:47766 ws://127.0.0.1:47767 ws://127.0.0.1:47768 ws://127.0.0.1:47769
+```
+
+Each port is listed alone. A wildcard such as `ws://127.0.0.1:*` would also let the page reach every other service on the phone's loopback. A page whose policy leaves these sources out still offers Use TensorPass on Android, and the visitor comes back from the app to a page that cannot reach it.
+
 ## The wallet protocol
 
 The wallet protocol defines the `window.aiwallet` object a wallet places in each page. Another wallet or SDK can implement it from the specification. It covers discovery through the `aiwallet:announce` and `aiwallet:request` events, the four methods, the events a chat streams, the errors with their statuses and the link notices sent when the visitor changes a site's account. The [wallet protocol page](https://tensorpass.app/docs/protocol/wallet-provider) is the specification.

@@ -3,7 +3,7 @@ name: aiconnect-hardening
 description: Harden a website chat that runs on each visitor's own AI through AI Connect against prompt injection, leaks of the site's data and exfiltration of the visitor's conversation, then pen test it in English, French, Hebrew, Arabic and simplified Chinese. Use before an AI Connect chat or MCP server goes public, when adding guards or guardrails to a site's chat, reviewing what a site's MCP tools expose, or when the user mentions prompt injection, jailbreaks, data leaks, salted envelopes or a chatbot pen test.
 metadata:
   author: TensorPass
-  version: "0.2.3"
+  version: "0.2.4"
 ---
 
 # Harden an AI Connect chat
@@ -79,6 +79,8 @@ export function SiteChat() {
 ```
 
 A page without React sets the same values as JSON on the element, each pattern written as a regular expression's source: `<aiconnect-chat guards='{"denyPatterns":["search_site"],"visibleTools":["search_site"]}'>`. A page that runs `runConversation` itself passes `guard: createChatGuard(chatPolicy)` and shows the safe answer when the loop throws a `GuardStop`.
+
+Send a Content-Security-Policy on the pages of the chat, which limits the servers a script planted in the page can call with the conversation. Its `connect-src` lists the site's origin, `https://openrouter.ai` and `https://plan.tensorpass.app` when the site offers the web accounts, and `LOCAL_CONNECT_SOURCES` from `@tensorpass/aiconnect/local-connection` (0.1.21 or later) for the TensorPass app on an Android phone. A Node config imports that list, and a Caddyfile or an nginx configuration takes the line `npx @tensorpass/aiconnect local-sources` prints. Each of the app's ports is listed alone: `ws://127.0.0.1:*` would open every service on the phone's loopback to the page.
 
 ## 3. What each guard stops
 
