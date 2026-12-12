@@ -60,6 +60,25 @@ test('the last step offers no tools so the model concludes, and the catalog is r
   assert.equal(listed, 1);
 });
 
+test('the model is offered a tool\'s name, description and schema, without its title and annotations', async () => {
+  const annotated: ToolSource = {
+    ...tools,
+    listTools: async () => [{
+      name: 'cancel_order', description: 'Cancel an order', inputSchema: { type: 'object' },
+      title: 'Cancel an order', annotations: { readOnlyHint: false, destructiveHint: true },
+    }],
+  };
+  const call = {
+    role: 'assistant' as const, content: '', toolCalls: [{ id: 'a', name: 'cancel_order', arguments: {} }],
+  };
+  const session = scriptedSession([call, { role: 'assistant', content: 'Cancelled.' }]);
+  await runConversation({ session, tools: annotated, messages: [{ role: 'user', content: 'cancel it' }] });
+  assert.deepEqual(session.requests[0].tools, [
+    { name: 'cancel_order', description: 'Cancel an order', inputSchema: { type: 'object' } },
+  ]);
+  assert.deepEqual(session.requests[1].tools, session.requests[0].tools);
+});
+
 function unreadableCatalog(): ToolSource & { listed: () => number } {
   let listed = 0;
   return {

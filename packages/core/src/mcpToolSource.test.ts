@@ -120,6 +120,36 @@ function serverWithHangingTool() {
   });
 }
 
+// A server whose tools give a title and annotations, or neither: `annotated` serves a 2025 revision, and the other
+// serves the 2026-07-28 revision.
+function serverWithAnnotatedTools(revision: 'annotated' | 'modern') {
+  const register = (server: McpServer | ModernMcpServer) => {
+    server.registerTool('cancel_order', {
+      title: 'Cancel an order',
+      description: 'Cancel one of the visitor\'s orders',
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    }, async () => ({ content: [] }));
+    server.registerTool('search', {
+      description: 'Search the catalog', annotations: { title: 'Search the catalog', readOnlyHint: true },
+    }, async () => ({ content: [] }));
+    server.registerTool('ping', { description: 'Answer pong' }, async () => ({ content: [] }));
+  };
+  if (revision === 'modern') {
+    return createServer(toNodeHandler(createMcpHandler(() => {
+      const server = new ModernMcpServer({ name: 'bookshop', version: '1.0.0' });
+      register(server);
+      return server;
+    })));
+  }
+  return createServer(async (request, response) => {
+    const server = new McpServer({ name: 'bookshop', version: '1.0.0' });
+    register(server);
+    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+    await server.connect(transport);
+    await transport.handleRequest(request, response);
+  });
+}
+
 async function listening(http: Server, context: { after: (fn: () => void) => void }): Promise<string> {
   http.listen(0, '127.0.0.1');
   context.after(() => {
@@ -128,6 +158,24 @@ async function listening(http: Server, context: { after: (fn: () => void) => voi
   });
   await once(http, 'listening');
   return `http://127.0.0.1:${(http.address() as AddressInfo).port}/mcp`;
+}
+
+for (const revision of ['annotated', 'modern'] as const) {
+  test(`a tool keeps the title and the annotations its server gives (${revision})`, async (context) => {
+    const source = new McpToolSource(await listening(serverWithAnnotatedTools(revision), context));
+    const listed = await source.listTools();
+    assert.deepEqual(listed.map(({ name, title, annotations }) => ({ name, title, annotations })), [
+      {
+        name: 'cancel_order',
+        title: 'Cancel an order',
+        annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+      },
+      // A title given among the annotations, as the 2025-03-26 revision gives it, is the tool's title.
+      { name: 'search', title: 'Search the catalog', annotations: { readOnlyHint: true } },
+      { name: 'ping', title: undefined, annotations: undefined },
+    ]);
+    assert.deepEqual(Object.keys(listed[2]), ['name', 'description', 'inputSchema']);
+  });
 }
 
 test('a failed read of the tools lets the next call try again', async (context) => {

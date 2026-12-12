@@ -63,10 +63,29 @@ export interface ToolMessage {
 
 export type ChatMessage = SystemMessage | UserMessage | AssistantMessage | ToolMessage;
 
+// The hints an MCP server gives about a tool's behaviour
+// (https://modelcontextprotocol.io/specification/2025-06-18/server/tools). They are hints only: a server may give
+// none, and a site trusts them only as far as it trusts the server.
+export interface ToolAnnotations {
+  // The tool does not change anything.
+  readOnlyHint?: boolean;
+  // A tool that changes things may also destroy them, as a delete does.
+  destructiveHint?: boolean;
+  // Calling the tool again with the same arguments changes nothing more.
+  idempotentHint?: boolean;
+  // The tool reaches beyond the site, as a web search or a message to another person does.
+  openWorldHint?: boolean;
+}
+
+// A tool the model may call. `title` and `annotations` are for the site, such as a step that asks the visitor
+// before a tool that changes things runs: the model is offered the name, the description and the schema only.
 export interface ToolDefinition {
   name: string;
   description: string;
   inputSchema: JsonSchema;
+  // The name a person reads, as "Search the catalog" for `search_catalog`.
+  title?: string;
+  annotations?: ToolAnnotations;
 }
 
 // Whether the model may answer in text, must call a tool, or must call the named one.

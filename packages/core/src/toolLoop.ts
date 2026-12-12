@@ -120,6 +120,12 @@ function startRun(options: ConversationOptions): ConversationRun {
   return { options, added: [], signal, watch: watchStream(guard, options.onText, () => cut.abort()) };
 }
 
+// What the model is offered of each tool: its name, description and schema. A tool's title and annotations are for
+// the site, and never reach the wallet or a provider.
+function forModel(tools: ToolDefinition[]): ToolDefinition[] {
+  return tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
+}
+
 async function askModel(run: ConversationRun, tools?: ToolDefinition[]): Promise<ChatResponse> {
   const { options, signal, watch } = run;
   const messages = toolResultsForModel([...options.messages, ...run.added], options.toolImages === true);
@@ -127,7 +133,7 @@ async function askModel(run: ConversationRun, tools?: ToolDefinition[]): Promise
   try {
     response = await options.session.chat({
       messages: options.guard ? options.guard.forModel(messages) : messages,
-      tools,
+      tools: tools && forModel(tools),
       signal,
       onText: watch ? watch.onText : options.onText,
     });
